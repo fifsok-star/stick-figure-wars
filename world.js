@@ -648,32 +648,36 @@
   function reset() {
     for (const b of [...carved]) uncarve(b);
     for (const b of touched) { b.hp = b.mhp; b.shots = null; b.low = false; }
-    touched.clear(); last = null; dirty = false; nav = false; queue = [];
+    touched.clear(); last = null; dirty = false; nav = false; queue = []; due = [];
     if (ch) { const Z = new (T().Matrix4)().makeScale(0, 0, 0); for (const c of ch.list) if (c.on) { c.on = 0; ch.meshes[c.k].setMatrixAt(c.i, Z); } for (const m of ch.meshes) m.instanceMatrix.needsUpdate = true; }
   }
   function newMap() { carved = new Set(); touched = new Set(); last = null; ch = null; makeChunks(); }
 
-  let known = new Set(), syncT = 0, due = 0, queue = [], qT = 0;
-  function lateJoin(dt) { // the host tells new players, bit by bit, which walls are already broken
-    if (!A.online() || !A.isHost()) { known = new Set(); queue = []; return; }
-    if (queue.length && (qT -= dt) <= 0) { qT = 0.35; A.send(queue.shift()); }
-    if ((syncT -= dt) > 0) return;
-    syncT = 1;
+  // The host tells new players, bit by bit, which walls are already broken. Runs on real time, not on
+  // game time: on a slow computer the game clock lags and the list would come much too late. The list is
+  // sent twice, because a player who is still loading the map misses the first one (repeats are ignored).
+  let known = new Set(), syncT = 0, due = [], queue = [], qT = 0;
+  function lateJoin() {
+    if (!A.online() || !A.isHost()) { known = new Set(); queue = []; due = []; return; }
+    const now = A.now();
+    if (queue.length && now >= qT) { qT = now + 0.3; A.send(queue.shift()); }
+    if (now < syncT) return;
+    syncT = now + 0.5;
     const ids = A.humans();
-    if (due && --due === 0) {
-      queue = [];
+    if (known.size && ids.some((i) => !known.has(i))) due = [now + 2, now + 9];
+    known = new Set(ids);
+    if (due.length && now >= due[0] && !queue.length) {
+      due.shift();
       const w = A.broken(), h = [];
       for (let i = 0; i < w.length; i += 60) queue.push(["bx"].concat(w.slice(i, i + 60)));
       for (const b of carved) for (const o of b.cv.holes) h.push(pack(b, o.u, o.y, o.ru, o.ry, o.side));
       for (let i = 0; i < h.length; i += 14) queue.push(["ho", h.slice(i, i + 14)]);
     }
-    if (known.size && ids.some((i) => !known.has(i))) due = 3;
-    known = new Set(ids);
   }
   function tick(dt) {
     if (dirty) { dirty = false; wakeAll(); if (nav) { nav = false; A.navDirty(); } }
     stepChunks(dt);
-    lateJoin(dt);
+    lateJoin();
   }
 
   window.SFWWorld = {

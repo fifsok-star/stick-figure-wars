@@ -562,9 +562,25 @@
     return true;
   }
   // Move in short steps, so that neither a dive nor a slow frame can jump over a wall.
-  function crosses(x, z, e) { // is there a wall between (x,z) and where the player ended up
+  // Is there a wall between (x,z) and where the player ended up? Only boxes count, not the ground, so it
+  // also works in craters. A box he already stands in (sandbags dropped on him) must let him out.
+  function crosses(x, z, e) {
     const dx = e.x - x, dz = e.z - z, d = Math.hypot(dx, dz);
-    return d > 0.02 && d < 3 && A.ray(x, e.y + 1, z, dx / d, 0, dz / d, d) < d - 0.001;
+    if (d < 0.02 || d > 3) return false;
+    const seen = new Set();
+    for (const [px, pz] of [[x, z], [e.x, e.z], [x + dx / 2, z + dz / 2]]) for (const b of A.near(px, pz)) {
+      if (seen.has(b)) continue;
+      seen.add(b);
+      if (b.h <= e.y + STEP || (b.y0 && b.y0 >= e.y + 1.75) || (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1)) continue;
+      let t0 = 0, t1 = 1;
+      for (const [p, v, lo, hi] of [[x, dx, b.x0, b.x1], [z, dz, b.z0, b.z1]]) {
+        if (Math.abs(v) < 1e-9) { if (p <= lo || p >= hi) t1 = -1; continue; }
+        const q = (lo - p) / v, r = (hi - p) / v;
+        t0 = Math.max(t0, Math.min(q, r)); t1 = Math.min(t1, Math.max(q, r));
+      }
+      if (t0 < t1) return true;
+    }
+    return false;
   }
   function slide(e, dt, push) {
     // something else (a vehicle, a crowd) may have moved the player since the last step

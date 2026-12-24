@@ -114,5 +114,7 @@ On every larger map (160 m and up) a Battle royale match starts in a helicopter 
 In the menu pick **Squad: Duos** for Battle royale — players (then bots) are paired up, partners land next to each other, can't hurt each other, see each other in blue, and the last pair standing wins.
 
 ### Battle royale loot
+Everyone starts with a pistol. Crates come in three tiers (wooden, military, golden) and open with a lid animation, loot flies out and glows in its rarity colour. A few times per match a plane drops a crate by parachute with a guaranteed top weapon; it is marked on the minimap for everyone.
+
 Loot crates are hidden: in building corners (sometimes upstairs) and, on maps without houses, in nooks and behind cover rather than out in the open. The minimap only shows crates close to you.
 Some boxes, crates, cabinets and other furniture can be searched with `E` — inside are potions, medkits, grenades, armour, mods and sometimes a weapon. A destroyed container drops its loot. **Potions** (up to 3) are drunk with `H`: +40 health over a few seconds.

@@ -8,14 +8,15 @@ const IN = arg[0] || path.join(ROOT, 'index.html'), OUT = arg[1] || IN;
 let s = fs.readFileSync(IN, 'utf8');
 const ver = crypto.createHash('md5').update(fs.readFileSync(path.join(ROOT, 'world.js'))).digest('hex').slice(0, 8);
 const KEEP = new Set('Math Infinity const let for of return if else function new Set continue void window THREE null SFWW true false this typeof in'.split(' '));
-const TOK = /"[^"]*"|\.[A-Za-z_$][\w$]*|\d[\w.]*|[A-Za-z_$][\w$]*|[\s\S]/g, isName = (t) => /^[A-Za-z_$]/.test(t) && !KEEP.has(t);
+// "..." is its own token: in [...fe.values()] the name fe is a variable, not a property
+const TOK = /"[^"]*"|\.\.\.|\.[A-Za-z_$][\w$]*|\d[\w.]*|[A-Za-z_$][\w$]*|[\s\S]/g, isName = (t) => /^[A-Za-z_$]/.test(t) && !KEEP.has(t);
 const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 function find(ex) {
   const names = []; let re = '';
   for (const t of ex.match(TOK)) {
     if (!isName(t)) { re += esc(t); continue; }
     const i = names.indexOf(t);
-    if (i >= 0) re += '\\' + (i + 1) + '(?![\\w$])'; else { names.push(t); re += '(?<![\\w$.])([A-Za-z_$][\\w$]*)'; }
+    if (i >= 0) re += '\\' + (i + 1) + '(?![\\w$])'; else { names.push(t); re += '(?<![\\w$]|(?<!\\.\\.)\\.)([A-Za-z_$][\\w$]*)'; }
   }
   const all = [...s.matchAll(new RegExp(re, 'g'))];
   return { all, map: (m) => Object.fromEntries(names.map((n, i) => [n, m[i + 1]])) };
